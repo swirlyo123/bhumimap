@@ -1,0 +1,96 @@
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider        = "prisma-client-js"
+  previewFeatures = ["postgresqlExtensions"]
+}
+
+model Parcel {
+  id              String   @id @default(cuid())
+  surveyNumber    String   @map("survey_number")
+  subDivision     String?  @map("sub_division")
+  village         String
+  hobli           String?
+  taluk           String   @default("Devanahalli")
+  district        String   @default("Bangalore Urban")
+  state           String   @default("Karnataka")
+
+  ownerName       String?  @map("owner_name")
+  ownerFatherName String?  @map("owner_father_name")
+  ownerAddress    String?  @map("owner_address")
+  ownershipType   String?  @map("ownership_type")
+
+  totalAreaAcres  Float?   @map("total_area_acres")
+  totalAreaGuntas Float?   @map("total_area_guntas")
+  totalAreaSqft   Float?   @map("total_area_sqft")
+  landType        String?  @map("land_type")
+  landUse         String?  @map("land_use")
+  soilType        String?  @map("soil_type")
+
+  assessmentNumber String? @map("assessment_number")
+  phaniNumber     String?  @map("phani_number")
+  annualRent      Float?   @map("annual_rent")
+  cess            Float?
+  guidanceValue   Float?   @map("guidance_value")
+
+  encumbrances    Json?
+  mutations       Json?
+  courtCases      Json?    @map("court_cases")
+
+  dataSource          String?  @map("data_source")
+  confidence          Float?   @default(0)
+  verified            Boolean  @default(false)
+  notes               String?
+  registrationStatus  String?  @map("registration_status")
+
+  uploads         ParcelUpload[]
+
+  createdAt       DateTime @default(now()) @map("created_at")
+  updatedAt       DateTime @updatedAt @map("updated_at")
+
+  @@unique([surveyNumber, subDivision, village])
+  @@index([village])
+  @@index([taluk])
+  @@index([ownerName])
+  @@map("parcels")
+}
+
+model Upload {
+  id             String    @id @default(cuid())
+  fileName       String    @map("file_name")
+  fileType       String    @map("file_type")
+  filePath       String    @map("file_path")
+  fileSize       Int       @map("file_size")
+
+  status         String    @default("pending")
+  processingLog  Json?     @map("processing_log")
+  extractedData  Json?     @map("extracted_data")
+  errorMessage   String?   @map("error_message")
+
+  documentType   String?   @map("document_type")
+  villageName    String?   @map("village_name")
+  notes          String?
+
+  parcelsCreated Int       @default(0) @map("parcels_created")
+  parcelsUpdated Int       @default(0) @map("parcels_updated")
+
+  parcels        ParcelUpload[]
+
+  processedAt    DateTime? @map("processed_at")
+  createdAt      DateTime  @default(now()) @map("created_at")
+
+  @@map("uploads")
+}
+
+model ParcelUpload {
+  parcel    Parcel @relation(fields: [parcelId], references: [id])
+  parcelId  String @map("parcel_id")
+  upload    Upload @relation(fields: [uploadId], references: [id])
+  uploadId  String @map("upload_id")
+
+  @@id([parcelId, uploadId])
+  @@map("parcel_uploads")
+}
